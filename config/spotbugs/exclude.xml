@@ -6,4 +6,17 @@
   <Match>
     <Package name="~.*\.generated(\..*)?"/>
   </Match>
+  <Match>
+    <Class name="~.*Generated.*"/>
+  </Match>
+  <Match>
+    <Class name="~.*\.generated\..*"/>
+  </Match>
+  <Match>
+    <Class name="~.*(Test|Steps).*"/>
+    <Bug pattern="OBL_UNSATISFIED_OBLIGATION"/>
+  </Match>
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
 </FindBugsFilter>

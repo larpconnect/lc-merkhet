@@ -20,6 +20,7 @@
 
   <module name="TreeWalker">
     <module name="MethodLength">
+      <property name="tokens" value="METHOD_DEF, CTOR_DEF"/>
       <property name="max" value="50"/>
       <property name="countEmpty" value="false"/>
     </module>
@@ -39,5 +40,29 @@
     </module>
     <module name="OneStatementPerLine"/>
     <module name="EqualsHashCode"/>
+    <module name="MatchXpath">
+      <property name="query"
+                value="//VARIABLE_DEF[./TYPE//IDENT[@text='Logger'] and ./IDENT[@text='LOGGER' or @text='LOG']]"/>
+      <message key="matchxpath.match"
+               value="Logger variable must not be named 'LOGGER' or 'LOG'. Use 'logger' instead."/>
+    </module>
+    <module name="MatchXpath">
+      <property name="query"
+                value="//CLASS_DEF/MODIFIERS/ANNOTATION[.//IDENT[@text='Singleton']] | //RECORD_DEF/MODIFIERS/ANNOTATION[.//IDENT[@text='Singleton']] | //INTERFACE_DEF/MODIFIERS/ANNOTATION[.//IDENT[@text='Singleton']]"/>
+      <message key="matchxpath.match"
+               value="@Singleton must not be declared on types. Configure Spring bean scoping via @Bean methods in the module's Configuration class."/>
+    </module>
+    <module name="MatchXpath">
+      <property name="query"
+                value="(//CLASS_DEF | //INTERFACE_DEF | //RECORD_DEF | //ENUM_DEF | //ANNOTATION_DEF)/IDENT[ends-with(lower-case(@text), 'impl')]"/>
+      <message key="matchxpath.match"
+               value="Types must not end with 'Impl' (e.g. '&lt;InterfaceName&gt;Impl'). Use 'Default&lt;InterfaceName&gt;' or a descriptive domain name instead."/>
+    </module>
+    <module name="MatchXpath">
+      <property name="query"
+                value="//(METHOD_DEF | CTOR_DEF)[not(ancestor::RECORD_DEF) and count(PARAMETERS/PARAMETER_DEF) &gt; 8]"/>
+      <message key="matchxpath.match"
+               value="Non-record methods and constructors must declare at most 8 parameters."/>
+    </module>
   </module>
 </module>

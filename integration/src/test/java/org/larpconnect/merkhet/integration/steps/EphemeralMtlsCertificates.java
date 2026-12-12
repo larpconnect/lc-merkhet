@@ -55,7 +55,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class EphemeralMtlsCertificates {
 
-  private static final Logger LOGGER = LoggerFactory.getLogger(EphemeralMtlsCertificates.class);
+  private static final Logger logger = LoggerFactory.getLogger(EphemeralMtlsCertificates.class);
   private static final String EC_CURVE = "secp256r1";
   private static final String SIGNATURE_ALGORITHM = "SHA256withECDSA";
   private static final Duration VALIDITY_BACKDATE = Duration.ofMinutes(5);
@@ -334,7 +334,7 @@ public final class EphemeralMtlsCertificates {
     try (Stream<Path> paths = Files.walk(rootDir)) {
       paths.sorted(Comparator.reverseOrder()).forEach(EphemeralMtlsCertificates::deleteQuietly);
     } catch (IOException ex) {
-      LOGGER.debug("Failed to walk ephemeral mTLS directory {}", rootDir, ex);
+      logger.debug("Failed to walk ephemeral mTLS directory {}", rootDir, ex);
     }
   }
 
@@ -342,7 +342,7 @@ public final class EphemeralMtlsCertificates {
     try {
       Files.deleteIfExists(path);
     } catch (IOException ex) {
-      LOGGER.debug("Failed to delete ephemeral mTLS artifact {}", path, ex);
+      logger.debug("Failed to delete ephemeral mTLS artifact {}", path, ex);
     }
   }
 

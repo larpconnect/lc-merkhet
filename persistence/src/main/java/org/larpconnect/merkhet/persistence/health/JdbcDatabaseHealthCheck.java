@@ -9,7 +9,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 /** JDBC-backed {@link DatabaseHealthCheck} probing primary database connectivity. */
 public final class JdbcDatabaseHealthCheck implements DatabaseHealthCheck {
 
-  private static final Logger LOG = LoggerFactory.getLogger(JdbcDatabaseHealthCheck.class);
+  private static final Logger logger = LoggerFactory.getLogger(JdbcDatabaseHealthCheck.class);
   private static final String HEALTH_QUERY = "SELECT 1";
 
   private final JdbcClient jdbcClient;
@@ -33,7 +33,7 @@ public final class JdbcDatabaseHealthCheck implements DatabaseHealthCheck {
           .map(value -> value == 1)
           .orElse(false);
     } catch (DataAccessException ex) {
-      LOG.warn("Database health check failed ({})", ex.getClass().getSimpleName());
+      logger.warn("Database health check failed ({})", ex.getClass().getSimpleName());
       return false;
     }
   }

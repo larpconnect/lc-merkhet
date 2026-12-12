@@ -4,5 +4,5 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 @Configuration(proxyBeanMethods = false)
-@Import({HelperConfiguration.class, java.lang.String.class})
+@Import({HelperConfiguration.class, String.class})
 public class SameModuleImportConfiguration {}

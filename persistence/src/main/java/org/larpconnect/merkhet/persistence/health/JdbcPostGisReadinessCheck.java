@@ -9,7 +9,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 /** JDBC-backed {@link PostGisReadinessCheck} querying {@code pg_extension} for PostGIS. */
 public final class JdbcPostGisReadinessCheck implements PostGisReadinessCheck {
 
-  private static final Logger LOG = LoggerFactory.getLogger(JdbcPostGisReadinessCheck.class);
+  private static final Logger logger = LoggerFactory.getLogger(JdbcPostGisReadinessCheck.class);
   private static final String POSTGIS_QUERY =
       "SELECT extversion FROM pg_extension WHERE extname = 'postgis'";
 
@@ -34,7 +34,7 @@ public final class JdbcPostGisReadinessCheck implements PostGisReadinessCheck {
           .filter(version -> !version.isBlank())
           .isPresent();
     } catch (DataAccessException ex) {
-      LOG.warn("PostGIS readiness check failed ({})", ex.getClass().getSimpleName());
+      logger.warn("PostGIS readiness check failed ({})", ex.getClass().getSimpleName());
       return false;
     }
   }
