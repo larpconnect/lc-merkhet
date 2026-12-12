@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+  <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+    <target>System.out</target>
+    <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+      <customFields>{"service":"merkhet"}</customFields>
+      <includeMdcKeyName>requestId</includeMdcKeyName>
+      <includeMdcKeyName>tenantId</includeMdcKeyName>
+      <decorator class="net.logstash.logback.mask.MaskingJsonGeneratorDecorator">
+        <defaultMask>[REDACTED]</defaultMask>
+        <pathMask>
+          <path>password</path>
+          <path>secret</path>
+          <path>token</path>
+          <path>authorization</path>
+          <path>cookie</path>
+          <path>set-cookie</path>
+          <mask>[REDACTED]</mask>
+        </pathMask>
+        <valueMask>
+          <value>("(?i)[A-Za-z0-9_.-]*(?:password|passwd|secret|token|authorization|cookie|set-cookie)"\s*:\s*")(?:[^"\\]|\\.)*</value>
+          <mask>$1[REDACTED]</mask>
+        </valueMask>
+        <valueMask>
+          <value>((?i)\bbearer\s+)[^\s",;{}]+</value>
+          <mask>$1[REDACTED]</mask>
+        </valueMask>
+        <valueMask>
+          <value>((?i)\bauthorization\s*[:=]\s*)(?:"[^"]*"|(?:(?:basic|bearer|digest|token)\s+)?[^\s,;{}"]+)</value>
+          <mask>$1[REDACTED]</mask>
+        </valueMask>
+        <valueMask>
+          <value>((?i)\b(?:set-)?cookie\s*[:=]\s*)(?:"[^"]*"|[A-Za-z0-9_.-]+=(?:"[^"]*"|'[^']*'|[^\s;,\r\n]+)(?:\s*;\s*[A-Za-z0-9_.-]+=(?:"[^"]*"|'[^']*'|[^\s;,\r\n]+))*|[^\s;,\r\n]+)</value>
+          <mask>$1[REDACTED]</mask>
+        </valueMask>
+        <valueMask>
+          <value>((?i)\b[A-Za-z0-9_.-]*(?:password|passwd|secret|token)\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;"{}]+)</value>
+          <mask>$1[REDACTED]</mask>
+        </valueMask>
+      </decorator>
+    </encoder>
+  </appender>
+
+  <root level="INFO">
+    <appender-ref ref="STDOUT"/>
+  </root>
+</configuration>

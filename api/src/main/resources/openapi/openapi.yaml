@@ -1,0 +1,50 @@
+openapi: 3.1.0
+info:
+  title: LarpSync API
+  version: 0.1.0
+  description: Contract-first HTTP API for LarpSync (Merkhet).
+paths:
+  /api/v1/health:
+    get:
+      tags:
+        - Health
+      operationId: getSystemHealth
+      summary: Report public service health and current UTC server time
+      responses:
+        '200':
+          description: Service and database connectivity check succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '503':
+          description: Service is reachable but the database connectivity check failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - service
+        - status
+        - serverTime
+      properties:
+        service:
+          type: string
+          enum:
+            - LarpSync
+          description: Published product identifier.
+        status:
+          type: string
+          enum:
+            - ok
+            - degraded
+          description: High-level service availability state.
+        serverTime:
+          type: string
+          format: date-time
+          description: Current server clock timestamp in UTC (ISO-8601).

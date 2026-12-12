@@ -1,0 +1,160 @@
+services:
+  certs-anchor:
+    image: alpine/openssl
+    user: "65534:65534"
+    read_only: true
+    cap_drop:
+      - ALL
+    network_mode: none
+    entrypoint:
+      - /bin/sh
+      - -c
+      - "trap 'exit 0' TERM INT; while :; do sleep 3600 & wait $!; done"
+    volumes:
+      - certs-postgres:/certs/postgres:ro
+      - certs-app:/certs/app:ro
+    healthcheck:
+      test: ["CMD", "sh", "-c", "test -d /certs/postgres && test -d /certs/app"]
+      interval: 1s
+      timeout: 2s
+      retries: 10
+
+  cert-init:
+    image: alpine/openssl
+    depends_on:
+      certs-anchor:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - /usr/local/bin/generate-certs.sh
+    restart: "no"
+    volumes:
+      - ./infra/certs/generate-certs.sh:/usr/local/bin/generate-certs.sh:ro
+      - certs-postgres:/certs/postgres
+      - certs-app:/certs/app
+    networks:
+      - merkhet-internal
+
+  postgres:
+    image: postgis/postgis:18-3.6-alpine
+    depends_on:
+      cert-init:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_DB: merkhet
+      POSTGRES_USER: merkhet
+      POSTGRES_HOST_AUTH_METHOD: trust
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/certs/postgres/server.crt
+      - -c
+      - ssl_key_file=/certs/postgres/server.key
+      - -c
+      - ssl_ca_file=/certs/postgres/ca.crt
+      - -c
+      - ssl_min_protocol_version=TLSv1.3
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+      - -c
+      - ident_file=/etc/postgresql/pg_ident.conf
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - certs-postgres:/certs/postgres:ro
+      - ./infra/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ./infra/postgres/pg_ident.conf:/etc/postgresql/pg_ident.conf:ro
+    healthcheck:
+      test: ["CMD", "gosu", "postgres", "pg_isready", "-U", "merkhet", "-d", "merkhet"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    networks:
+      - merkhet-internal
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/app.Dockerfile
+    depends_on:
+      cert-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      MERKHET_DB_URL: "jdbc:postgresql://postgres:5432/merkhet?sslmode=verify-full&sslrootcert=/certs/app/ca.crt&sslcert=/certs/app/client.crt&sslkey=/certs/app/client.pk8"
+      MERKHET_DB_USERNAME: merkhet
+      SPRING_MAIN_BANNER_MODE: "off"
+    volumes:
+      - certs-app:/certs/app:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/actuator/health/readiness >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s
+    networks:
+      - merkhet-internal
+
+  web-static:
+    build:
+      context: .
+      dockerfile: docker/web-static.Dockerfile
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /var/run
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    networks:
+      - merkhet-internal
+
+  haproxy:
+    image: haproxy:lts
+    depends_on:
+      app:
+        condition: service_healthy
+      web-static:
+        condition: service_healthy
+    read_only: true
+    ports:
+      - "127.0.0.1:${MERKHET_PUBLIC_PORT:-8080}:8080"
+    volumes:
+      - ./infra/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8404 && printf 'GET /healthz HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    networks:
+      - merkhet-internal
+
+volumes:
+  pgdata: {}
+  certs-postgres:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=4m
+  certs-app:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=4m
+
+networks:
+  merkhet-internal:
+    driver: bridge

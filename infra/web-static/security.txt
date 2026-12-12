@@ -1,0 +1,4 @@
+# RFC 9116 security.txt placeholder for LarpSync / Merkhet
+Contact: mailto:security@example.invalid
+Expires: 2028-01-01T00:00:00Z
+Preferred-Languages: en

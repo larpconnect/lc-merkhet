@@ -1,0 +1,91 @@
+schema: intent-driven
+
+context: |
+  Project Code Name: Merkhet
+  Project Published Name: LarpSync
+  
+  Tech stack:
+    - Server
+      - Java 25 LTS
+      - Framework: Spring
+    - Build system 
+      - Gralde (Kotlin DSL)
+    - Infrastructure
+      - HAProxy
+      - PostgreSQL 18+
+        - FlywayDB (for database migrations)
+        - PostGIS (for map data)
+      - RabbitMQ (AMQP 1.0)
+      - SeaweedFS (or other S3 storage)
+    - UI:
+      - SolidJS
+      - JTE
+      - Vite
+      - Dexie.js 
+    - Protocols
+      - HTTPS
+        - OpenAPI 3.1+
+      - WebSockets (STOMP)
+        - AsyncAPI 3.0
+    - Core Java libraries
+      - Spring
+      - SLF4J
+      - Logback
+      - Hibernate
+      - Guava
+      - Mug
+      - Caffeine
+      - Apache Commons
+    - Testing
+      - Cucumber
+      - JUnit 6+
+      - AssertJ
+      - Mockito
+      - Testcontainers
+      - Jacoco
+      - Docker Compose
+    - Linting:
+      - Spotless
+      - SpotBugs
+      - ErrorProne
+      - Checkstyle
+      - ArchUnit
+    - Project Layout:
+      - `bom` (java platform) depends on all of the local modules
+      - `parent` (java platform) sets the versions for all of the modules
+      - `build-logic` contains core gradle patterns
+      - `api` contains the OpenAPI and AsyncAPI specs and API configuration
+      - `common` common dependencies and utilities for all modules.
+      - `app` the main entry point for the server system
+      - `messaging` contains the rabbitmq producers/consumers, SMTP and VAPID push workers, and STOMP dispatch adapters.
+      - `persistence` contains the persistence layer for the server system
+      - `domain` contains the pure java business rules and concepts
+      - `test` represents shared test libraries and utilities.
+      - `frontend` contains the SolidJS Player PWA workspace, will be packaged into web-static.
+
+
+
+rules:
+  proposal:
+    - Use the grill-me skill for all proposals that will affect code.
+    - Must use glossary skill
+  design:
+    - Use the c4-diagrams skill
+  adr:
+    - Use the architectural-decision-records skill
+  specs:
+    - Use the gherkin-authoring skill
+  tasks:
+    - Group tasks into independent vertical slices by file or module boundary so that parallel workers can execute them without merge conflicts
+    - Explicitly mark any tasks that touch shared dependencies between slices (e.g., the build system) as sequential prerequisites (e.g., with `[SEQ]`)
+
+operations:
+  apply:
+    guidance:
+      - Run targeted unit tests and lints after each task slice
+      - The system has extremely strict quality gates. You need to fix errors 
+        incrementally as you go or else you will be overwhelmed. This means you need to
+        run the archunit tests, checkstyle, errorprone, etc as you work.
+      - The implementation is not complete until `./gradlew check build` passes
+
+

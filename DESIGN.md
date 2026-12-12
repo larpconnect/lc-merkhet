@@ -9,20 +9,20 @@
 
 ## 1. Overview & Goals
 
-**Merkhet** is an open-source, self-hostable web platform for running live schedules, site info, and safety alerts during weekend larps. Most larp venues (campgrounds, retreat centers, and historic buildings) have weak or missing cell service, and group chats quickly turn into noisy, spoiler-filled messes.
+**Merkhet** is an open-source, self-hostable web platform for running live schedules, site info, and safety alerts during weekend larps. Most larp venues (campgrounds, retreat centers, and historic buildings) have weak or missing cell service, and group chats quickly turn into noisy, complex messes.
 
 Our **v1.0 release** is a complete, production-ready platform that matches the ease of event apps like Nextup Events while solving four problems specific to larp:
 
-1. **No spoilers:** Secret faction meetings and plot twists stay hidden on the server until an organizer reveals them.
-2. **Clear safety alerts:** Real-world safety warnings (weather holds, medical calls, hazards) are visually separate from game logistics and in-character messages.
-3. **Works without cell service:** Players can read their full personal schedule, site rules, and venue map in airplane mode, and the app catches up automatically once signal returns.
-4. **Real and in-game locations:** Every scheduled event lists both the real-world landmark ("North Pavilion") and the in-character name ("Hall of Petitions"), paired with a saved venue map.
+1. **Clear safety alerts:** Real-world safety warnings (weather holds, medical calls, hazards) are visually separate from game logistics and in-character messages.
+2. **Works with intermittent cell service or wifi:** Players can read their full personal schedule, site rules, and venue map in airplane mode, and the app catches up automatically once signal returns.
+3. **Real and in-game locations:** Every scheduled event lists both the real-world landmark ("North Pavilion") and the in-character name ("Hall of Petitions"), paired with a saved venue map.
+4. **Specialized channels:** Channels for organizers and players to communicate faction, room, or otherwise scoped information. 
 
 ### Multi-Studio Model & Target Scale
 
 * **One tenant per studio or production company:** A single Merkhet deployment can host many independent studios at the same time. Each studio gets its own isolated workspace under a path-based URL (`https://host.org/t/{studio-slug}/...`) and owns its own events, rosters, schedules, maps, and broadcasts.
 * **Self-serve studio signup (billing later):** Anyone who signs in via OAuth or Magic Link can create a new studio on a public host and become its first owner. Private self-hosters can disable public registration with an environment flag (`ALLOW_PUBLIC_STUDIO_SIGNUP=false`). Billing and paid plans wait for v1.1+, with placeholder plan fields ready in the database so billing plugs in later without rewrites.
-* **v1.0 game size:** Built for single games of **4 to 200 people**, with most games falling between **10 and 60 people**.
+* **v1.0 game size:** Built for single games of **4 to 200 people**, with most games falling between **10 and 60 people**. At launch we hope to be able to support up to 50 concurrent games, expanding to several hundred or several thousand concurrent games by the time of the 2.0 launch.
 * **v2.0 convention target:** Built to scale up to multi-game conventions like Intercon and Tapestries (**500 to 2,000 people total**) without rewriting the backend.
 
 ### What Is In v1.0
@@ -197,14 +197,7 @@ All `.well-known` routes are served on the deployment's primary domain through H
 
 ## 6. Codebase Structure (Gradle Multi-Module)
 
-Everything lives in one `lc-merkhet` repository built with Gradle (Kotlin DSL) and a centralized `libs.versions.toml` catalog so `./gradlew check` verifies Java and TypeScript together:
-
-* `:contracts` — Source-of-truth `openapi.yaml` and `asyncapi.yaml` files plus Java/TypeScript codegen tasks.
-* `:domain` — Pure Java business rules (role visibility, reveal rules, `EntitlementService`, core types) under `org.larpconnect.merkhet.domain`, with zero Spring or database dependencies.
-* `:persistence` — Flyway SQL migrations, composite-key Class Table Inheritance mappings, repositories, and atomic `event_log` writers.
-* `:messaging` — RabbitMQ producers/consumers, SMTP and VAPID push workers, and STOMP dispatch adapters.
-* `:app` — Spring Boot executable module wiring REST controllers, JTE + HTMX views, `.well-known` endpoints, WebSockets, Spring Security, SeaweedFS client, SSL Bundles, Actuator, and Logback.
-* `:frontend` — SolidJS Player PWA workspace built and type-checked by Gradle against `:contracts` and packaged into `web-static`.
+Everything lives in one `lc-merkhet` repository built with Gradle (Kotlin DSL) and a centralized `libs.versions.toml` catalog so `./gradlew check` verifies Java and TypeScript together.
 
 ---
 
@@ -235,7 +228,7 @@ Merkhet stores zero passwords. Organizers and players use separate authenticatio
 
 **Goal:** Stand up a reproducible, containerized skeleton with multi-studio database migrations, healthchecks, structured logging, and build checks before writing feature code.
 
-* Bootstrap the 6-module Gradle repository (`lc-merkhet`, `org.larpconnect.merkhet`) with `libs.versions.toml`, formatting/static analysis checks, and OpenAPI/AsyncAPI validation tasks.
+* Bootstrap the twelve-module Gradle repository (`lc-merkhet`, `org.larpconnect.merkhet`: `build-logic`, `:parent`, `:bom`, `:api`, `:common`, `:domain`, `:persistence`, `:messaging`, `:app`, `:test`, `:integration`, `:frontend`; see [ADR-0002](adr/0002-multi-module-gradle-dag-layout.md)) with `gradle/libs.versions.toml`, formatting/static analysis checks, and OpenAPI/AsyncAPI validation tasks.
 * Configure Spring Boot 4.x with Virtual Threads and strict 12-factor environment variables (database, RabbitMQ, S3, SMTP, OAuth/OIDC, VAPID keys, `ALLOW_PUBLIC_STUDIO_SIGNUP`).
 * Commit `V1__baseline_schema.sql` in Flyway:
   * Global tables: `users`, `user_identities`, `one_time_tokens`, `tenants` (with `slug`, `display_name`, and billing-ready fields), `tenant_memberships`.
