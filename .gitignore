@@ -19,3 +19,38 @@ gradle-app.setting
 .project
 # JDT-specific (Eclipse Java Development Tools)
 .classpath
+
+# Local environment secrets (keep template trackable)
+.env
+.env.*
+!.env.example
+
+# Certificates, private keys, and keystores
+*.pem
+*.key
+*.p12
+*.jks
+
+# Frontend workspace caches and compiled bundles
+node_modules/
+dist/
+frontend/src/generated/
+
+# IDE metadata (keep shared VS Code workspace settings trackable)
+.idea/
+*.iml
+.vscode/*
+!.vscode/settings.json
+
+node_modules/
+dist/
+bench/
+lib/
+!examples/*/src/lib/
+coverage/
+types/
+types-cjs/
+packages/babel-plugin/index.js
+.turbo/
+.pnpm-store/
+.types-build/
