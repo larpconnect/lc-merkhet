@@ -106,8 +106,10 @@ public final class SystemHealthSteps {
   public void clientAttemptsPlaintextJdbcConnectionWithoutTls() {
     lastPlaintextConnectionError = null;
     String url = PostgisTestContainer.plaintextJdbcUrl() + "&user=merkhet";
-    try (Connection ignored = DriverManager.getConnection(url)) {
-      throw new AssertionError("Expected PostgreSQL to reject plaintext JDBC connection");
+    try (Connection connection = DriverManager.getConnection(url)) {
+      throw new AssertionError(
+          "Expected PostgreSQL to reject plaintext JDBC connection, but connected to "
+              + connection.getMetaData().getURL());
     } catch (SQLException ex) {
       lastPlaintextConnectionError = ex;
     }

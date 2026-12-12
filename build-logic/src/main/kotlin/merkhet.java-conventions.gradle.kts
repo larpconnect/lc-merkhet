@@ -36,9 +36,12 @@ dependencies {
 
 spotless {
     java {
-        target("src/*/java/**/*.java")
+        target("src/**/*.java")
         targetExclude("build/generated/**")
         googleJavaFormat(libs.findVersion("googleJavaFormat").get().requiredVersion)
+        shortenFullyQualifiedTypes()
+        importOrder()
+        removeUnusedImports()
     }
 }
 
@@ -58,9 +61,27 @@ nullaway {
 }
 
 tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.addAll(
+        listOf(
+            "-Xlint:all",
+            "-Werror",
+            "-Xlint:-processing",
+            "-Xlint:-classfile",
+            "-parameters",
+        ),
+    )
     options.errorprone {
+        enabled.set(true)
+        disableAllWarnings.set(false)
         disableWarningsInGeneratedCode.set(true)
         excludedPaths.set(".*/build/generated/.*")
+        error(
+            "AddNullMarkedToPackageInfo",
+            "ParameterMissingNullable",
+            "RedundantNullCheck",
+            "FieldMissingNullable",
+            "ReturnMissingNullable",
+        )
         nullaway {
             severity.set(CheckSeverity.ERROR)
             jspecifyMode.set(true)
@@ -93,8 +114,9 @@ val filteredTestClasses = filteredClassesTree(testClassesDirs, generatedDir)
 
 spotbugs {
     toolVersion.set(libs.findVersion("spotbugs").get().requiredVersion)
+    ignoreFailures.set(false)
     effort.set(Effort.MAX)
-    reportLevel.set(Confidence.MEDIUM)
+    reportLevel.set(Confidence.DEFAULT)
     excludeFilter.set(rootProject.layout.projectDirectory.file("config/spotbugs/exclude.xml"))
 }
 
@@ -124,14 +146,23 @@ jacoco {
     toolVersion = libs.findVersion("jacoco").get().requiredVersion
 }
 
+val jacocoMainClasses =
+    filteredMainClasses.map { tree ->
+        tree.matching { exclude("**/org/larpconnect/merkhet/app/MerkhetApplication*") }
+    }
+
 tasks.named<JacocoReport>("jacocoTestReport") {
     dependsOn(tasks.withType<Test>())
-    classDirectories.setFrom(filteredMainClasses)
+    classDirectories.setFrom(jacocoMainClasses)
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+    }
 }
 
 tasks.named<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
     dependsOn(tasks.withType<Test>(), tasks.named("jacocoTestReport"))
-    classDirectories.setFrom(filteredMainClasses)
+    classDirectories.setFrom(jacocoMainClasses)
     violationRules {
         rule {
             element = "BUNDLE"

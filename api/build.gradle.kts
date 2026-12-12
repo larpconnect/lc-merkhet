@@ -1,3 +1,5 @@
+import net.ltgt.gradle.errorprone.errorprone
+import org.gradle.api.artifacts.type.ArtifactTypeDefinition
 import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
 import org.openapitools.generator.gradle.plugin.tasks.ValidateTask
 
@@ -49,8 +51,37 @@ val openApiGenerateTask =
         )
     }
 
+val generated =
+    sourceSets.create("generated") {
+        java.srcDir(openApiGenerateTask.map { generatedJavaDir.get().asFile })
+        compileClasspath += configurations.named("compileClasspath").get()
+        runtimeClasspath += configurations.named("runtimeClasspath").get()
+    }
+
+val compileGeneratedJavaTask =
+    tasks.named<JavaCompile>("compileGeneratedJava") {
+        options.compilerArgs.removeAll { it == "-Werror" || it.startsWith("-Xlint:") }
+        if (!options.compilerArgs.contains("-parameters")) {
+            options.compilerArgs.add("-parameters")
+        }
+        options.errorprone.enabled.set(false)
+    }
+
+tasks.named("checkstyleGenerated") { enabled = false }
+tasks.named("spotbugsGenerated") { enabled = false }
+
 sourceSets.main {
-    java.srcDir(openApiGenerateTask.map { generatedJavaDir.get().asFile })
+    output.dir(mapOf("builtBy" to compileGeneratedJavaTask), generated.java.classesDirectory)
+    compileClasspath += generated.output
+}
+
+configurations.named("apiElements") {
+    outgoing.variants.named("classes") {
+        artifact(generated.java.classesDirectory) {
+            type = ArtifactTypeDefinition.JVM_CLASS_DIRECTORY
+            builtBy(compileGeneratedJavaTask)
+        }
+    }
 }
 
 tasks.named("check") {
