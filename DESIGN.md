@@ -152,6 +152,14 @@ flowchart LR
 * **Logback & Spring Actuator:** **Logback** (`logstash-logback-encoder`) emits structured JSON logs to `stdout` with request/tenant correlation IDs and automatic token redaction. **Spring Actuator** exposes internal-only liveness and readiness probes checking PostgreSQL, RabbitMQ, and SeaweedFS.
 * **Internal CA & Spring Boot SSL Bundles (Milestone 4):** A lightweight internal Certificate Authority (`step-ca` or a bootstrap container) issues internal mTLS certificates. Spring Boot uses **Spring Boot SSL Bundles** (`reload-on-update: true`) to pick up rotated certificates automatically without restarting the JVM.
 
+It should be noted that while in test docker `compose` will be used for all components, in **production** setups, even small production setups, it is assumed that the following will be running outside of compose:
+
+- RabbitMQ
+- PostgreSQL
+- S3-compatible storage
+
+These may be provided by third-parties (e.g., [CloudAMQP](https://www.cloudamqp.com/), [CloudSQL](https://cloud.google.com/sql), etc) or run yourself as part of a broader deployment, but we will actively discourage running these three via compose.`
+
 ---
 
 ## 4. Database, Multi-Studio Tenancy & Scaling Guardrails
@@ -294,6 +302,7 @@ Merkhet stores zero passwords. Organizers and players use separate authenticatio
   * Restart `app`, `rabbitmq`, and `postgres` mid-stream to verify clean recovery with zero lost deltas.
 * **Self-Hosting Release Package & Dogfood Playtest:**
   * Publish versioned Apache 2.0 Docker images, production `compose.yaml`, `.env.example`, tuned `haproxy.cfg`, and concise operator docs (VAPID keys, SMTP, OAuth env vars, `security.txt`, public vs. private studio signup, mTLS setup, and Postgres/SeaweedFS backup/restore).
+  * Testing and hardening with external providers for RabbitMQ, S3, and PostgreSQL.
   * Complete a clean greenfield install on a fresh VPS using only the docs, dogfood at a real 10-to-60-player game, fix any real-world bugs found, and tag `v1.0.0`.
 
 **Exit Criteria:** A fresh self-hosted install with full internal mTLS completes in under 30 minutes using only the docs, cross-studio security audits pass, the 200-phone reconnect test drops zero updates, and the live playtest achieves 100% safety-alert delivery.
